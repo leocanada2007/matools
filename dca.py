@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-DATA_START = date(2000, 1, 1)
+DATA_START = date(1990, 1, 1)
 DATA_END = date(2026, 11, 30)
 
 INDEX_OPTIONS = {
