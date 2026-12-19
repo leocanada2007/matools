@@ -141,16 +141,17 @@ def tab_dca():
         f"(no market timing). Terminal values use the last trading day of the end month ({stats['last_day']})."
     )
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total contributed", _money(stats["total_contributed"]))
-    m2.metric("DCA terminal value", _money(stats["dca_end"]))
-    m3.metric("Lump-sum terminal value", _money(stats["ls_end"]))
-    m4.metric("Index time-weighted (start=100)", f"{stats['twr_end']:.2f}")
+    row1_left, row1_right = st.columns(2)
+    row1_left.metric("Total contributed", _money(stats["total_contributed"]))
+    row1_right.metric("Time-weighted (start=100)", f"{stats['twr_end']:.2f}")
 
-    m5, m6, m7 = st.columns(3)
-    m5.metric("Max drawdown (DCA)", f"{100 * stats['max_dd_dca']:.2f}%")
-    m6.metric("Max drawdown (lump sum)", f"{100 * stats['max_dd_ls']:.2f}%")
-    m7.metric("First / last trading day", f"{stats['first_day']} → {stats['last_day']}")
+    row2_left, row2_right = st.columns(2)
+    row2_left.metric("DCA terminal value", _money(stats["dca_end"]))
+    row2_right.metric("Lump-sum terminal value", _money(stats["ls_end"]))
+
+    row3_left, row3_right = st.columns(2)
+    row3_left.metric("Max drawdown (DCA)", f"{100 * stats['max_dd_dca']:.2f}%")
+    row3_right.metric("Max drawdown (lump sum)", f"{100 * stats['max_dd_ls']:.2f}%")
 
     plot_df = result.reset_index().rename(columns={"date": "Date"})
 
