@@ -6,6 +6,8 @@ import pandas as pd
 import plotly.express as px
 import math
 
+from dca import tab_dca
+
 def amortization(r,P,a,f = 'Monthly'):
     
     # r is the nominal annual interest rate
@@ -495,7 +497,7 @@ def run():
     
     
     # Add a radio box
-    select_tab = st.sidebar.radio("Select tab", ['Commission', 'Property Transfer Tax', 'Mortgage Payment Calculator', 'Interest Rates', 'Variable Vs. Fixed Mortage', 'Prepayment', 'T-bill Yields (Canada)'])
+    select_tab = st.sidebar.radio("Select tab", ['Commission', 'Property Transfer Tax', 'Mortgage Payment Calculator', 'Interest Rates', 'Variable Vs. Fixed Mortage', 'Prepayment', 'T-bill Yields (Canada)', 'S&P / Nasdaq DCA'])
 
     # Show the selected tab
     if select_tab == 'Commission':
@@ -511,7 +513,9 @@ def run():
     elif select_tab == 'Prepayment':
         tab_prepay()        
     elif select_tab == 'T-bill Yields (Canada)':
-        tab_tbill()    
+        tab_tbill()
+    elif select_tab == 'S&P / Nasdaq DCA':
+        tab_dca()    
    
         
 if __name__ == "__main__":
