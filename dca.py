@@ -58,14 +58,16 @@ def simulate(close: pd.Series, start: date, end: date, monthly_amount: float = 1
 
     nav_dca = dca_shares * prices
     nav_ls = ls_shares * prices
-    twr = prices / float(prices.loc[first_day]) * 100.0
+    twr_dca = 100.0 * nav_dca / contributed
+    twr_ls = 100.0 * nav_ls / lump_amount
     dd_dca = nav_dca / nav_dca.cummax() - 1.0
     dd_ls = nav_ls / nav_ls.cummax() - 1.0
 
     result = pd.DataFrame(
         {
             "close": prices,
-            "twr": twr,
+            "twr_dca": twr_dca,
+            "twr_ls": twr_ls,
             "nav_dca": nav_dca,
             "nav_ls": nav_ls,
             "contributed": contributed,
@@ -84,7 +86,8 @@ def simulate(close: pd.Series, start: date, end: date, monthly_amount: float = 1
         "end_price": float(prices.iloc[-1]),
         "dca_end": float(nav_dca.iloc[-1]),
         "ls_end": float(nav_ls.iloc[-1]),
-        "twr_end": float(twr.iloc[-1]),
+        "twr_dca_end": float(twr_dca.iloc[-1]),
+        "twr_ls_end": float(twr_ls.iloc[-1]),
         "max_dd_dca": float(dd_dca.min()),
         "max_dd_ls": float(dd_ls.min()),
     }
@@ -143,30 +146,46 @@ def tab_dca():
 
     row1_left, row1_right = st.columns(2)
     row1_left.metric("Total contributed", _money(stats["total_contributed"]))
-    row1_right.metric("Time-weighted (start=100)", f"{stats['twr_end']:.2f}")
+    row1_right.metric("Months", f"{stats['n_months']}")
 
     row2_left, row2_right = st.columns(2)
-    row2_left.metric("DCA terminal value", _money(stats["dca_end"]))
-    row2_right.metric("Lump-sum terminal value", _money(stats["ls_end"]))
+    row2_left.metric("DCA growth (start=100)", f"{stats['twr_dca_end']:.2f}")
+    row2_right.metric("Lump-sum growth (start=100)", f"{stats['twr_ls_end']:.2f}")
 
     row3_left, row3_right = st.columns(2)
-    row3_left.metric("Max drawdown (DCA)", f"{100 * stats['max_dd_dca']:.2f}%")
-    row3_right.metric("Max drawdown (lump sum)", f"{100 * stats['max_dd_ls']:.2f}%")
+    row3_left.metric("DCA terminal value", _money(stats["dca_end"]))
+    row3_right.metric("Lump-sum terminal value", _money(stats["ls_end"]))
+
+    row4_left, row4_right = st.columns(2)
+    row4_left.metric("Max drawdown (DCA)", f"{100 * stats['max_dd_dca']:.2f}%")
+    row4_right.metric("Max drawdown (lump sum)", f"{100 * stats['max_dd_ls']:.2f}%")
 
     plot_df = result.reset_index().rename(columns={"date": "Date"})
 
-    twr_fig = px.line(
-        plot_df,
-        x="Date",
-        y="twr",
-        title="Time-weighted growth (index, start = 100)",
+    twr_long = plot_df.melt(
+        id_vars=["Date"],
+        value_vars=["twr_dca", "twr_ls"],
+        var_name="series",
+        value_name="growth",
     )
-    twr_fig.update_yaxes(title="Index level (rebased)")
-    twr_fig.update_layout(showlegend=False)
+    twr_long["series"] = twr_long["series"].map(
+        {
+            "twr_dca": "DCA",
+            "twr_ls": "Lump sum",
+        }
+    )
+    twr_fig = px.line(
+        twr_long,
+        x="Date",
+        y="growth",
+        color="series",
+        title="Time-weighted growth (start = 100)",
+    )
+    twr_fig.update_yaxes(title="Value of each $100 contributed")
     st.plotly_chart(twr_fig, use_container_width=True)
     st.caption(
-        "Time-weighted growth is the index itself. Both strategies own the same asset, "
-        "so their time-weighted returns match this path; cash-flow timing only changes net value and drawdown."
+        "Each line is portfolio value per $100 contributed so far (start = 100). "
+        "Lump sum is the index path from day one. DCA uses average cost, so the two lines diverge."
     )
 
     nav_long = plot_df.melt(
